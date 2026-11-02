@@ -6,7 +6,7 @@ import { supabase, isSupabaseConfigured } from "./supabaseClient";
  * 
  * VAPID Public Key injected for misha25611@gmail.com
  */
-const VAPID_PUBLIC_KEY = "BJbX-iH1TbDc64mHv--paMKkHkm4U4bipYcgA9m2eujacf8mKASn8h40XfvJ_AQpfrh_vaTM9dN1pQhJwCaymDM"; 
+const VAPID_PUBLIC_KEY = "BPf3vFoDQN1Y8666AFPsG9xWZgpB3sXIZ81aT8Ff5LyUnxDRdK_oQcKBIv6wOr7Bj2sgrajxUZZCkpox51YxjCw"; 
 
 function urlBase64ToUint8Array(base64String: string) {
     const padding = '='.repeat((4 - base64String.length % 4) % 4);
@@ -93,9 +93,9 @@ export const subscribeToPush = async (
         }
         
         return subscription;
-    } catch (e) {
+    } catch (e: any) {
         console.error("Push Link Failed. Check VAPID Public Key and Browser permissions.", e);
-        return null;
+        return { error: e?.message || String(e) };
     }
 };
 
