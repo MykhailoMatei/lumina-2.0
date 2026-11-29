@@ -106,23 +106,48 @@ JSON OUTPUT:
       case 'daily-briefing': {
         const name = clip(b.name || 'Friend', 40);
         const goals = arr(b.goals), habits = arr(b.habits), recent = arr(b.recentJournal);
+        const audit = b.growthAudit && typeof b.growthAudit === 'object' ? b.growthAudit : null;
+
+        const habitSummary = habits.slice(0, 6).map((h: any) => {
+          const title = clip(h.title, 80);
+          const trigger = h.trigger ? ` (cue: "After I ${clip(h.trigger, 50)}")` : '';
+          const streak = Number(h.streak) > 0 ? ` [${h.streak}d streak]` : '';
+          const phase = h.timeOfDay ? ` (${h.timeOfDay})` : '';
+          return `${title}${trigger}${streak}${phase}`;
+        }).join('; ') || 'No habits set yet';
+
+        const goalSummary = goals.slice(0, 4).map((g: any) => `${clip(g.title, 80)} (${g.progress ?? 0}%)`).join('; ') || 'No goals set yet';
+
+        const auditSection = audit && !audit.isCalibrating ? `
+INSIGHTS FROM RECENT GROWTH AUDIT:
+- Summary: ${clip(audit.summary, 220)}
+- Trajectory: ${clip(audit.trajectory, 180)}
+- Correlation: ${clip(audit.correlation, 180)}
+- Themes: ${arr(audit.mentalThemes).slice(0, 4).map((t: any) => clip(t, 40)).join(', ')}
+- What boosts mood/wins: ${clip(audit.happinessTrigger, 180)}
+- Suggested focus: ${clip(audit.advice, 180)}` : '';
+
         const prompt = `${langInstr(lang)}
 You are Lumina, a warm and grounded daily companion for ${name}.
 
 STRICT RULES:
-1. CALM & GROUNDED: Avoid corporate jargon.
-2. AVOID MYSTICISM: Avoid grand cosmic or mystical metaphors.
-3. CLEAR & ENCOURAGING: Keep thoughts concise, empathetic, and actionable.
-4. FOCUS: Simple consistency, showing up, and enjoying the present day.
+1. CALM & GROUNDED: Avoid corporate jargon and generic self-help platitudes (no "embrace the journey", "unlock your potential", or empty clichés).
+2. AVOID MYSTICISM: No grand cosmic or mystical metaphors.
+3. BE SPECIFIC & CONCRETE: Reference the user's actual habits, streaks, triggers/cues, goals, or growth audit findings when available.
+   - "motivation" (Daily Wisdom): 1-2 concrete, encouraging sentences tied directly to their real pattern/streak/audit insight (e.g., noticing a streak or theme and anchoring it to today's step).
+   - "priorityTask" (Keystone Task): ONE specific, concrete action for today naming an actual habit or goal milestone (include the "After I [cue], I will [action]" anchor if a habit has a cue).
+   - "focus": Short 2-4 word theme for today.
+   - "tip": One practical, low-friction 1-sentence tactic tailored to their day.
+   - "journal_prompt": One grounded reflection question tied to their current focus or mood.
 
-ACTIVE TARGETS:
-Goals: ${goals.slice(0, 3).map((g: any) => clip(g.title, 80)).join(', ') || 'Personal growth'}
-Habits: ${habits.slice(0, 4).map((h: any) => clip(h.title, 80)).join(', ') || 'Daily routines'}
-Recent Mood: ${clip(recent?.[0]?.mood || 'Neutral', 20)}
+USER CONTEXT:
+Goals: ${goalSummary}
+Habits: ${habitSummary}
+Recent Mood: ${clip(recent?.[0]?.mood || 'Neutral', 20)}${auditSection}
 
 JSON: { "motivation": "...", "focus": "...", "tip": "...", "journal_prompt": "...", "priorityTask": "..." }.`;
         try {
-          const d = await askJson(prompt, 0.7);
+          const d = await askJson(prompt, 0.6);
           return res.json({
             motivation: d.motivation || BRIEFING_FALLBACK.motivation,
             focus: d.focus || BRIEFING_FALLBACK.focus,

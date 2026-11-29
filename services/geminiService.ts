@@ -44,6 +44,7 @@ const sanitizeHabits = (habits: Habit[]) => {
   return (habits || []).map(h => ({
     id: h.id,
     title: h.title,
+    trigger: h.trigger || '',
     category: h.category,
     streak: h.streak,
     timeOfDay: h.timeOfDay,
@@ -114,10 +115,22 @@ export const generateDailyBriefing = async (
     goals: Goal[], 
     habits: Habit[], 
     recentJournal: JournalEntry[], 
-    lang: AppLanguage
+    lang: AppLanguage,
+    growthAudit: any
 ): Promise<DailyBriefing> => {
   try {
     const headers = await getAuthHeaders();
+    const sanitizedAudit = growthAudit ? {
+      summary: growthAudit.summary,
+      correlation: growthAudit.correlation,
+      advice: growthAudit.advice,
+      trajectory: growthAudit.trajectory,
+      happinessTrigger: growthAudit.happinessTrigger,
+      mentalThemes: Array.isArray(growthAudit.mentalThemes) ? growthAudit.mentalThemes.slice(0, 5) : [],
+      archetype: growthAudit.archetype,
+      isCalibrating: !!growthAudit.isCalibrating,
+    } : null;
+
     const res = await fetch(`${API_BASE}/api/gemini/daily-briefing`, {
       method: 'POST',
       headers,
@@ -126,7 +139,8 @@ export const generateDailyBriefing = async (
         goals: sanitizeGoals(goals), 
         habits: sanitizeHabits(habits), 
         recentJournal: sanitizeJournal(recentJournal), 
-        lang 
+        lang,
+        growthAudit: sanitizedAudit
       })
     });
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);

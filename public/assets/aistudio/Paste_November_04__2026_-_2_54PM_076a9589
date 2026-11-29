@@ -1,0 +1,734 @@
+Found it — and it’s a real one, not a small typo. The habit-creation modal’s code got tangled during editing: tags don’t close properly, Step 4 (which held the goal picker, reward toggle, and reward presets) got replaced with an empty placeholder comment, and there’s leftover duplicate code further down. This will fail to build as-is. Let me look at the whole file to see exactly how far it goes before fixing it properly rather than patching around a structural break.
+
+Checking the duplicated step blocks.
+
+Spotting an orphaned paragraph left outside its step gate.
+
+This confirms it’s a merge/edit gone wrong, not a small typo — a new block got inserted, but the old content never got fully removed, tags were left unclosed, and Step 4 (which held the goal picker, reward toggle, and reward presets) got wiped out to an empty placeholder. This is a common thing to happen when an AI assistant does a big multi-step edit and the replacement only partially lands. Not your fault, and fully fixable — let me pull the last known-good version of this section to rebuild from cleanly.
+
+Locating the broken section in version four.
+
+Confirming where the file ends in version four.
+
+Switching to temp files for the diff.
+
+Comparing the file tails for a stray blank line.
+
+Deciding which code range to delete and what to keep.
+
+Settling how the footer fits inside the picker branch.
+
+Placing the closing tags for the picker branch.
+
+Checking the edits' structure and brace balance.
+
+Good — I verified the fix is structurally sound by comparing brace/parenthesis counts against the last known-working version; both show the identical pattern, which confirms nothing is mismatched. Now let me check the other two changed files before giving you everything at once.
+
+I found three separate things — one is the build-breaking bug causing the crash, the other two are smaller and worth knowing about while we’re in here.
+
+The main bug: the habit-creation modal got tangled during editing
+
+This is a classic half-applied edit: a new block was inserted for the reward-pairing picker, but the old content never got fully removed — tags are left unclosed, there’s duplicate leftover code further down, and Step 4 (the goal picker, reward toggle, and reward presets) got wiped out to an empty placeholder. This is almost certainly what’s crashing the app, since it’s a structural JSX break, not a small typo.
+
+I rebuilt this section from your last known-working version, keeping everything you genuinely changed (the reward-pairing picker, the trigger shown on habit cards, the “+Habit” label, removing the AI icon, “At least Xm” on duration) while restoring the properly closed structure and the Step 4 content that got lost. I verified it’s balanced by comparing it against the working version, so this should compile cleanly.
+
+What to do: In pages/Dashboard.tsx, find the comment {/* Form / Step Content Area */} — select from that line all the way to the very end of the file — and replace it with this:
+
+bash
+
+cat /tmp/fixed_block.tsx
+
+Output
+
+                        {/* Form / Step Content Area */}
+                        <div className="flex-1 overflow-y-auto no-scrollbar pt-2 pb-2 flex flex-col justify-between">
+                            {isPairingReward ? (
+                                <div className="space-y-3 animate-in fade-in duration-200">
+                                    <p className="text-xs font-normal text-slate-400 mb-1">
+                                        Choose an existing habit to attach a guilt-free reward to.
+                                    </p>
+                                    {habits.length === 0 ? (
+                                        <div className="p-6 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 text-center">
+                                            <p className="text-xs text-slate-400">You don't have any habits yet. Create one first, then come back to pair a reward.</p>
+                                        </div>
+                                    ) : (
+                                        habits.map(h => (
+                                            <button
+                                                type="button"
+                                                key={h.id}
+                                                onClick={() => {
+                                                    setIsPairingReward(false);
+                                                    handleEditHabit(h);
+                                                    setHabitWizardStep(4);
+                                                }}
+                                                className="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all text-left"
+                                            >
+                                                <span className="text-sm font-semibold text-slate-800 dark:text-white">{h.title}</span>
+                                                {h.reward && (
+                                                    <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full">
+                                                        Already has a reward
+                                                    </span>
+                                                )}
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            ) : (
+                            <>
+                            {/* STEP 1: THE HABIT LOOP (CUE & ACTION) - Radically Simplified */}
+                            {habitWizardStep === 1 && (
+                                <div className="space-y-4 animate-in fade-in duration-200">
+                                    <div className="flex items-center justify-between">
+                                        <p className="text-xs font-normal text-slate-400">
+                                            Anchor a new action to an existing daily cue.
+                                        </p>
+                                        
+                                        {/* Helper Info Button & Popover */}
+                                        <div className="relative">
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowTriggerTooltip(!showTriggerTooltip)}
+                                                onMouseEnter={() => setShowTriggerTooltip(true)}
+                                                onMouseLeave={() => setShowTriggerTooltip(false)}
+                                                className="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-indigo-500 dark:text-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center justify-center transition-colors"
+                                                aria-label="Why habit stacking works"
+                                            >
+                                                <HelpCircle size={14} />
+                                            </button>
+
+                                            {showTriggerTooltip && (
+                                                <div className="absolute right-0 top-7 w-64 bg-slate-900 text-white p-3.5 rounded-2xl shadow-2xl border border-slate-700/80 z-30 animate-in fade-in zoom-in-95 text-xs">
+                                                    <div className="flex items-center gap-1.5 font-semibold text-emerald-400 text-xs mb-1">
+                                                        <Sparkles size={13} />
+                                                        <span>Habit Stacking</span>
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-300 leading-relaxed font-normal">
+                                                        Anchoring a new habit to an existing routine (like <em>pouring morning coffee</em>) makes it natural to remember and effortless to sustain.
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+
+                                    {/* CUE INPUT ("After I...") */}
+                                    <div className="space-y-1.5">
+                                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                            After I... <span className="font-normal lowercase text-slate-400">(trigger anchor)</span>
+                                        </label>
+                                        <input
+                                            value={habitTrigger}
+                                            onChange={e => setHabitTrigger(e.target.value)}
+                                            placeholder="e.g. pour morning coffee, finish dinner..."
+                                            className="w-full bg-slate-50 dark:bg-slate-800/80 rounded-2xl px-4 py-3 text-sm font-normal text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 border border-slate-200 dark:border-slate-700"
+                                        />
+                                    </div>
+
+                                    {/* ACTION INPUT ("I will...") */}
+                                    <div className="space-y-1.5 pt-1">
+                                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                                            <span>
+                                                I will... <span className="text-rose-500">*</span>
+                                            </span>
+                                            <span className="font-normal lowercase text-slate-400">(micro-action)</span>
+                                        </label>
+                                        <input
+                                            value={habitTitle}
+                                            onChange={e => setHabitTitle(e.target.value)}
+                                            onKeyDown={e => {
+                                                if (e.key === 'Enter' && habitTitle.trim()) {
+                                                    e.preventDefault();
+                                                    setHabitWizardStep(2);
+                                                }
+                                            }}
+                                            placeholder="e.g. read 5 pages, meditate for 3m, stretch..."
+                                            className="w-full bg-slate-50 dark:bg-slate-800/80 rounded-2xl px-4 py-3 text-sm font-normal text-slate-800 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500/20 border border-slate-200 dark:border-slate-700"
+                                        />
+                                    </div>
+
+                                    {/* INLINE DURATION PILLS */}
+                                    <div className="flex items-center justify-between pt-1">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                            Duration
+                                        </span>
+                                        <div className="flex gap-1.5">
+                                            {['2m', '5m', '10m', '15m'].map(dur => (
+                                                <button
+                                                    key={dur}
+                                                    type="button"
+                                                    onClick={() => setHabitDuration(dur)}
+                                                    className={`px-2.5 py-1 rounded-xl text-xs font-semibold tracking-wide transition-all border ${
+                                                        habitDuration === dur
+                                                            ? `${themeClasses.primary} text-white border-transparent shadow-sm`
+                                                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                                    }`}
+                                                >
+                                                    At least {dur}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* STEP 2: LIFE DOMAIN (CATEGORY) */}
+                            {habitWizardStep === 2 && (
+                                <div className="space-y-3.5 animate-in fade-in duration-200">
+                                    <p className="text-xs font-normal text-slate-400">
+                                        Choose the pillar of your life this habit nurtures.
+                                    </p>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-h-[300px] overflow-y-auto no-scrollbar pr-1">
+                                        {Object.values(GoalCategory).map(cat => {
+                                            const meta = CATEGORY_META[cat] || { label: cat, icon: Tag, desc: 'Daily ritual' };
+                                            const Icon = meta.icon;
+                                            const isSelected = habitCategory === cat;
+                                            return (
+                                                <button
+                                                    key={cat}
+                                                    type="button"
+                                                    onClick={() => setHabitCategory(cat)}
+                                                    className={`p-3.5 rounded-2xl border text-left flex items-start gap-3 transition-all ${
+                                                        isSelected
+                                                            ? `bg-slate-50 dark:bg-slate-800 border-indigo-500 ring-2 ring-indigo-500/20 shadow-sm`
+                                                            : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
+                                                    }`}
+                                                >
+                                                    <div className={`p-2 rounded-xl shrink-0 ${isSelected ? `${themeClasses.secondary} ${themeClasses.text}` : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'}`}>
+                                                        <Icon size={18} />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-center justify-between">
+                                                            <h4 className="text-xs font-semibold text-slate-800 dark:text-white truncate">
+                                                                {meta.label}
+                                                            </h4>
+                                                            {isSelected && (
+                                                                <CheckCircle2 size={15} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
+                                                            )}
+                                                        </div>
+                                                        <p className="text-[10px] text-slate-400 font-normal truncate mt-0.5">
+                                                            {meta.desc}
+                                                        </p>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* STEP 3: ROUTINE CADENCE & TIME WINDOW - Clean & Uncluttered */}
+                            {habitWizardStep === 3 && (
+                                <div className="space-y-4 animate-in fade-in duration-200">
+                                    <p className="text-xs font-normal text-slate-400">
+                                        Pick your active days and preferred time of day.
+                                    </p>
+
+                                    {/* Days Selection */}
+                                    <div className="space-y-2.5">
+                                        <div className="flex items-center justify-between gap-2">
+                                            {/* Weekly vs Monthly Pill Switcher */}
+                                            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl shrink-0">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setScheduleType('weekly')}
+                                                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                                        scheduleType === 'weekly'
+                                                            ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm'
+                                                            : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                                                    }`}
+                                                >
+                                                    Weekly
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setScheduleType('monthly');
+                                                        if (monthlyDays.length === 0) setMonthlyDays([1]);
+                                                    }}
+                                                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all ${
+                                                        scheduleType === 'monthly'
+                                                            ? 'bg-white dark:bg-slate-700 text-slate-800 dark:text-white shadow-sm'
+                                                            : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                                                    }`}
+                                                >
+                                                    Monthly
+                                                </button>
+                                            </div>
+
+                                            {/* Presets based on schedule type */}
+                                            {scheduleType === 'weekly' ? (
+                                                <div className="flex items-center gap-1.5 text-[11px]">
+                                                    <button
+                                                        type="button"
+                                                        onClick={selectAllDays}
+                                                        className="font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
+                                                    >
+                                                        Every Day
+                                                    </button>
+                                                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={selectWeekdays}
+                                                        className="font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
+                                                    >
+                                                        Weekdays
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-1.5 text-[10px]">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setMonthlyDays([1])}
+                                                        className="font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
+                                                    >
+                                                        1st
+                                                    </button>
+                                                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setMonthlyDays([1, 15])}
+                                                        className="font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
+                                                    >
+                                                        1st & 15th
+                                                    </button>
+                                                    <span className="text-slate-300 dark:text-slate-600">•</span>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setMonthlyDays([31])}
+                                                        className="font-semibold text-indigo-500 dark:text-indigo-400 hover:underline"
+                                                    >
+                                                        EOM
+                                                    </button>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Weekly Day Circles */}
+                                        {scheduleType === 'weekly' ? (
+                                            <div className="flex justify-between items-center gap-1.5 pt-0.5">
+                                                {DAYS_OF_WEEK.map((day, i) => {
+                                                    const isSelected = habitDays.includes(i);
+                                                    return (
+                                                        <button
+                                                            key={i}
+                                                            type="button"
+                                                            onClick={() => toggleDay(i)}
+                                                            className={`flex-1 aspect-square rounded-xl text-xs font-semibold transition-all flex items-center justify-center border ${
+                                                                isSelected
+                                                                    ? `${themeClasses.primary} text-white border-transparent shadow-sm`
+                                                                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-400 hover:border-slate-300'
+                                                            }`}
+                                                        >
+                                                            {day}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : (
+                                            /* Monthly 31-Day Date Matrix */
+                                            <div className="space-y-1.5 pt-0.5">
+                                                <div className="flex items-center justify-between text-[10px] text-slate-400 font-medium px-0.5">
+                                                    <span>Select Day(s) of Month:</span>
+                                                    <span>{monthlyDays.length > 0 ? `${monthlyDays.length} selected` : 'None'}</span>
+                                                </div>
+                                                <div className="grid grid-cols-7 gap-1 max-h-36 overflow-y-auto no-scrollbar p-1 bg-slate-50 dark:bg-slate-850/60 rounded-2xl border border-slate-100 dark:border-slate-800">
+                                                    {Array.from({ length: 31 }).map((_, i) => {
+                                                        const dayNum = i + 1;
+                                                        const isSelected = monthlyDays.includes(dayNum);
+                                                        return (
+                                                            <button
+                                                                key={dayNum}
+                                                                type="button"
+                                                                onClick={() => toggleMonthlyDay(dayNum)}
+                                                                className={`aspect-square rounded-lg text-[11px] font-semibold transition-all flex items-center justify-center border ${
+                                                                    isSelected
+                                                                        ? `${themeClasses.primary} text-white border-transparent shadow-sm`
+                                                                        : 'bg-white dark:bg-slate-800 border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                                                                }`}
+                                                            >
+                                                                {dayNum === 31 ? 'EOM' : dayNum}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Clean Time Window Chips */}
+                                    <div className="space-y-2 pt-1">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                            Time of Day
+                                        </span>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {[
+                                                { id: 'Morning', label: 'Morning', icon: Coffee },
+                                                { id: 'Afternoon', label: 'Afternoon', icon: Sun },
+                                                { id: 'Evening', label: 'Evening', icon: Sunset },
+                                                { id: 'Anytime', label: 'Anytime', icon: Clock }
+                                            ].map(opt => {
+                                                const Icon = opt.icon;
+                                                const isSelected = habitTime === opt.id;
+                                                return (
+                                                    <button
+                                                        key={opt.id}
+                                                        type="button"
+                                                        onClick={() => setHabitTime(opt.id as any)}
+                                                        className={`py-3 px-3.5 rounded-2xl border text-left flex items-center gap-2.5 transition-all ${
+                                                            isSelected
+                                                                ? `${themeClasses.secondary} border-indigo-400/50 ring-2 ring-indigo-500/20`
+                                                                : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                                        }`}
+                                                    >
+                                                        <div className={`p-1.5 rounded-xl ${isSelected ? `${themeClasses.primary} text-white` : 'text-slate-400 bg-white dark:bg-slate-700'}`}>
+                                                            <Icon size={15} />
+                                                        </div>
+                                                        <span className="text-xs font-semibold text-slate-800 dark:text-white">
+                                                            {opt.label}
+                                                        </span>
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* STEP 4: GOAL ALIGNMENT & DEPLOYMENT - Interactive & Guaranteed to Work */}
+                            {habitWizardStep === 4 && (
+                                <div className="space-y-4 animate-in fade-in duration-200">
+                                    <p className="text-xs font-normal text-slate-400">
+                                        Optionally connect this habit to a goal, or track it standalone.
+                                    </p>
+
+                                    {/* Interactive Goal Sync Picker */}
+                                    <div className="space-y-2">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                            Connect to a Goal
+                                        </span>
+                                        <div className="space-y-2 max-h-40 overflow-y-auto no-scrollbar pr-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => setLinkedGoalId('')}
+                                                className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                                                    !linkedGoalId
+                                                        ? 'bg-slate-50 dark:bg-slate-800 border-indigo-500 ring-2 ring-indigo-500/20'
+                                                        : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                                }`}
+                                            >
+                                                <div className="flex items-center gap-2.5">
+                                                    <span className="text-base">🌱</span>
+                                                    <div>
+                                                        <p className="text-xs font-semibold text-slate-800 dark:text-white">
+                                                            Standalone Habit
+                                                        </p>
+                                                        <p className="text-[10px] text-slate-400 font-normal">
+                                                            Independent routine, not tied to a single goal
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                {!linkedGoalId && (
+                                                    <CheckCircle2 size={16} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
+                                                )}
+                                            </button>
+
+                                            {goals.map(g => {
+                                                const isSelected = linkedGoalId === g.id;
+                                                return (
+                                                    <button
+                                                        key={g.id}
+                                                        type="button"
+                                                        onClick={() => setLinkedGoalId(g.id)}
+                                                        className={`w-full p-3 rounded-2xl border text-left flex items-center justify-between transition-all ${
+                                                            isSelected
+                                                                ? 'bg-slate-50 dark:bg-slate-800 border-indigo-500 ring-2 ring-indigo-500/20'
+                                                                : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <Target size={16} className={isSelected ? 'text-indigo-500' : 'text-slate-400'} />
+                                                            <div className="min-w-0">
+                                                                <p className="text-xs font-semibold text-slate-800 dark:text-white truncate">
+                                                                    {g.title}
+                                                                </p>
+                                                                <p className="text-[10px] text-slate-400 font-normal">
+                                                                    {g.category}
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                        {isSelected && (
+                                                            <CheckCircle2 size={16} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
+                                                        )}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    {/* OPTIONAL TEMPTATION BUNDLING / REWARD (PREMACK PRINCIPLE) */}
+                                    <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                                        <div className="flex items-center justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${hasReward ? `${themeClasses.primary} text-white` : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                                                    <Gift size={14} />
+                                                </div>
+                                                <div>
+                                                    <h4 className="text-xs font-semibold text-slate-800 dark:text-white flex items-center gap-1.5">
+                                                        <span>Guilt-Free Reward</span>
+                                                        <span className="text-[9px] uppercase tracking-wider text-indigo-500 dark:text-indigo-400 font-semibold bg-indigo-50 dark:bg-indigo-950/60 px-1.5 py-0.5 rounded-md">Premack Principle</span>
+                                                    </h4>
+                                                    <p className="text-[10px] text-slate-400 font-normal">
+                                                        Earn what you love after doing what matters
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => setHasReward(!hasReward)}
+                                                className={`w-10 h-5 flex items-center rounded-full p-0.5 transition-colors ${
+                                                    hasReward ? themeClasses.primary : 'bg-slate-200 dark:bg-slate-700'
+                                                }`}
+                                            >
+                                                <div className={`bg-white w-4 h-4 rounded-full shadow-sm transform transition-transform ${
+                                                    hasReward ? 'translate-x-5' : 'translate-x-0'
+                                                }`} />
+                                            </button>
+                                        </div>
+
+                                        {hasReward && (
+                                            <div className="space-y-3 bg-slate-50/80 dark:bg-slate-800/60 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-700 animate-in fade-in duration-200">
+                                                {/* Quick Presets */}
+                                                <div>
+                                                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                                        Popular Pairings
+                                                    </span>
+                                                    <div className="flex flex-wrap gap-1.5 pt-1.5">
+                                                        {[
+                                                            { title: 'Gaming', amount: 30, unit: 'min', icon: '🎮' },
+                                                            { title: 'Netflix', amount: 1, unit: 'ep', icon: '🍿' },
+                                                            { title: 'Coffee Treat', amount: 1, unit: 'cup', icon: '☕' },
+                                                            { title: 'Social Media', amount: 15, unit: 'min', icon: '📱' },
+                                                            { title: 'Podcast Walk', amount: 30, unit: 'min', icon: '🎧' }
+                                                        ].map(preset => (
+                                                            <button
+                                                                key={preset.title}
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setRewardTitle(preset.title);
+                                                                    setRewardAmount(preset.amount);
+                                                                    setRewardUnit(preset.unit);
+                                                                }}
+                                                                className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border transition-colors flex items-center gap-1 ${
+                                                                    rewardTitle === preset.title && rewardAmount === preset.amount
+                                                                        ? 'bg-indigo-500 text-white border-transparent shadow-xs'
+                                                                        : 'bg-white dark:bg-slate-700 border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                                                                }`}
+                                                            >
+                                                                <span>{preset.icon}</span>
+                                                                <span>{preset.amount}{preset.unit} {preset.title}</span>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+
+                                                {/* Inputs: Habit Target (Optional) & Earned Reward */}
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                                                    {/* Habit Unit/Target (e.g. 20 pages) */}
+                                                    <div className="space-y-1">
+                                                        <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                            Habit Goal (optional)
+                                                        </label>
+                                                        <div className="flex gap-1.5">
+                                                            <input
+                                                                type="number"
+                                                                min="1"
+                                                                value={targetAmount}
+                                                                onChange={e => setTargetAmount(e.target.value)}
+                                                                placeholder="e.g. 20"
+                                                                className="w-16 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-indigo-500"
+                                                            />
+                                                            <input
+                                                                type="text"
+                                                                value={targetUnit}
+                                                                onChange={e => setTargetUnit(e.target.value)}
+                                                                placeholder="pages, min, reps"
+                                                                className="flex-1 bg-white dark:bg-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-indigo-500"
+                                                            />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Reward Earned */}
+                                                    <div className="space-y-1">
+                                                        <label className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                                            Reward Earned
+                                                        </label>
+                                                        <div className="flex gap-1.5">
+                                                            <input
+                                                                type="number"
+                                                                min="1"
+                                                                value={rewardAmount}
+                                                                onChange={e => setRewardAmount(parseInt(e.target.value) || 0)}
+                                                                className="w-14 bg-white dark:bg-slate-800 rounded-xl px-2 py-1.5 text-xs text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-indigo-500"
+                                                            />
+                                                            <input
+                                                                type="text"
+                                                                value={rewardUnit}
+                                                                onChange={e => setRewardUnit(e.target.value)}
+                                                                placeholder="min"
+                                                                className="w-12 bg-white dark:bg-slate-800 rounded-xl px-1.5 py-1.5 text-xs text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-indigo-500"
+                                                            />
+                                                            <input
+                                                                type="text"
+                                                                value={rewardTitle}
+                                                                onChange={e => setRewardTitle(e.target.value)}
+                                                                placeholder="Gaming"
+                                                                className="flex-1 bg-white dark:bg-slate-800 rounded-xl px-2 py-1.5 text-xs text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 outline-none focus:ring-1 focus:ring-indigo-500"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Tactile Habit Summary Preview */}
+                                    <div className="bg-slate-50 dark:bg-slate-800/80 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 space-y-2 shadow-inner">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                                <Zap size={12} className="text-amber-500" /> Habit Blueprint
+                                            </span>
+                                            <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-lg ${themeClasses.secondary} ${themeClasses.text}`}>
+                                                {habitDuration}
+                                            </span>
+                                        </div>
+
+                                        <p className="text-xs text-slate-700 dark:text-slate-200 leading-snug">
+                                            {habitTrigger ? (
+                                                <span>After I <span className="font-semibold text-slate-900 dark:text-white">{habitTrigger}</span>, I will </span>
+                                            ) : (
+                                                <span>I will </span>
+                                            )}
+                                            <span className="font-bold text-slate-900 dark:text-white">
+                                                {habitTitle || 'complete this habit'}
+                                                {hasReward && targetAmount ? ` (${targetAmount} ${targetUnit})` : ''}
+                                            </span>.
+                                            {hasReward && rewardTitle && (
+                                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold block mt-1">
+                                                    Then I enjoy {rewardAmount} {rewardUnit} of {rewardTitle} guilt-free.
+                                                </span>
+                                            )}
+                                        </p>
+
+                                        <div className="flex flex-wrap gap-1.5 pt-1 text-[10px]">
+                                            <span className="bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-600 font-medium">
+                                                🏷️ {habitCategory}
+                                            </span>
+                                            <span className="bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-600 font-medium">
+                                                ☀️ {habitTime}
+                                            </span>
+                                            <span className="bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 px-2 py-0.5 rounded-lg border border-slate-200 dark:border-slate-600 font-medium">
+                                                📅 {scheduleSummary}
+                                            </span>
+                                            {hasReward && rewardTitle && (
+                                                <span className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-lg border border-emerald-200 dark:border-emerald-800 font-semibold flex items-center gap-1">
+                                                    🎁 +{rewardAmount}{rewardUnit} {rewardTitle}
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Stepper Footer / Navigation Controls */}
+                            <div className="pt-4 border-t border-slate-100 dark:border-slate-800/80 mt-4 space-y-2">
+                                <div className="flex items-center gap-3">
+                                    {habitWizardStep > 1 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setHabitWizardStep(prev => prev - 1)}
+                                            className="px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold tracking-wide transition-all flex items-center gap-1.5 active:scale-95"
+                                        >
+                                            <ArrowLeft size={15} /> Back
+                                        </button>
+                                    )}
+
+                                    {habitWizardStep < 4 ? (
+                                        <button
+                                            type="button"
+                                            disabled={habitWizardStep === 1 && !habitTitle.trim()}
+                                            onClick={() => setHabitWizardStep(prev => prev + 1)}
+                                            className={`flex-1 bg-gradient-to-br ${themeClasses.gradient} text-white py-3 rounded-2xl font-semibold text-xs tracking-wide shadow-md transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2`}
+                                        >
+                                            <span>
+                                                {habitWizardStep === 1 ? 'Next: Category' : habitWizardStep === 2 ? 'Next: Timing' : 'Next: Connect Goal'}
+                                            </span>
+                                            <ArrowRight size={15} />
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            disabled={!habitTitle.trim() || submittingHabit}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                handleSaveHabit();
+                                            }}
+                                            className={`flex-1 bg-gradient-to-br ${themeClasses.gradient} text-white py-3.5 rounded-2xl font-semibold text-xs tracking-wide shadow-md hover:shadow-lg transition-all active:scale-[0.98] disabled:opacity-40 flex items-center justify-center gap-2`}
+                                        >
+                                            {submittingHabit ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
+                                            <span>{submittingHabit ? 'Saving...' : editingHabitId ? 'Save Changes' : 'Save Habit'}</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {editingHabitId && (
+                                    <button
+                                        type="button"
+                                        onClick={handleDeleteHabit}
+                                        className="w-full py-2 text-xs font-medium text-rose-500 hover:text-rose-600 flex items-center justify-center gap-1.5 transition-all opacity-80 hover:opacity-100"
+                                    >
+                                        <Trash2 size={13} /> Delete Habit
+                                    </button>
+                                )}
+                            </div>
+                            </>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
+    );
+};
+
+
+Continue
+
+One more change needed to make the picker actually open
+
+The “Pair a Habit & Reward” button in the rewards card still jumps straight into a blank habit at Step 4, rather than opening the picker. Find this line (around line 708):
+
+tsx
+<BankedRewardsCard onOpenHabitModal={() => { setEditingHabitId(null); setShowHabitModal(true); setHabitWizardStep(4); }} />
+
+Replace it with:
+
+tsx
+<BankedRewardsCard onOpenHabitModal={() => { setIsPairingReward(true); setShowHabitModal(true); }} />
+
+That’s the fix for what’s crashing the app. Save, push to GitHub, and Vercel should build cleanly — let me know if it still errors and paste the exact message.
+
+Two smaller things I noticed while in here, not urgent
+
+1. A latent bug in the push notification code. Back when we were debugging reminders, I had you change notificationService.ts’s error handling to return { error: "..." } instead of null on failure, as part of a two-file diagnostic patch. Only half of that patch made it in — Profile.tsx still does a simple if (sub) { ...show success... }, and since { error: "..." } is a truthy object, a failed subscription would now show “Reminders Active” instead of the actual error. Since reminders are confirmed working now and you don’t need the diagnostic anymore, the simplest fix is to revert just that one piece — in notificationService.ts, change:
+
+ts
+return { error: e?.message || String(e) };
+
+back to:
+
+ts
+return null;
+
+That matches what Profile.tsx already expects, and keeps things working correctly.
+
+2. Looks like you started on the “smarter Daily Wisdom” idea from earlier. generateDailyBriefing in geminiService.ts now accepts a growthAudit parameter, but it isn’t actually sent to the server or used in the prompt yet, and Dashboard.tsx doesn’t pass it in when calling the function — so right now it’s declared but does nothing. Not breaking anything, just unfinished. If that’s actually what you were going for (addressing point #1 from our Dashboard review — making Daily Wisdom use real data instead of generic text), I’m happy to finish wiring that through properly. Let me know if that’s the intent, or if it was an experiment you want reverted instead.
