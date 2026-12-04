@@ -299,7 +299,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ setView }) => {
                     unit: rewardUnit.trim() || 'min',
                     bankedBalance: existingHabit?.reward?.bankedBalance || 0,
                     totalEarned: existingHabit?.reward?.totalEarned || 0,
-                    totalRedeemed: existingHabit?.reward?.totalRedeemed || 0
+                    totalRedeemed: existingHabit?.reward?.totalRedeemed || 0,
+                    rewardedAmounts: existingHabit?.reward?.rewardedAmounts
                 };
             }
 

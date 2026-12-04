@@ -514,12 +514,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const toggleHabitCompletion = (id: string, date: string) => {
     const habit = stateRef.current.habits.find(h => h.id === id);
     const wasCompleted = habit ? habit.completedDates.includes(date) : false;
-    const willEarn = !!(habit?.reward && habit.reward.amount > 0 && !wasCompleted);
-    const earnedInfo = willEarn && habit?.reward ? {
-      title: habit.reward.title,
-      amount: habit.reward.amount,
-      unit: habit.reward.unit
-    } : null;
+    let earnedInfo: { title: string; amount: number; unit: string } | null = null;
+    if (habit?.reward && habit.reward.amount > 0 && !wasCompleted) {
+      const alreadyCredited = habit.reward.rewardedAmounts?.[date] || 0;
+      const toGrant = Math.max(0, habit.reward.amount - alreadyCredited);
+      if (toGrant > 0) {
+        earnedInfo = {
+          title: habit.reward.title,
+          amount: toGrant,
+          unit: habit.reward.unit
+        };
+      }
+    }
 
     setState(prev => {
       const updatedHabits = prev.habits.map(h => {
@@ -536,19 +542,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           
           let updatedReward = h.reward;
           if (h.reward && h.reward.amount > 0) {
+            const earnAmt = h.reward.amount;
+            const currentBanked = h.reward.bankedBalance || 0;
+            const currentTotalEarned = h.reward.totalEarned || 0;
+            const rewardedAmounts = { ...(h.reward.rewardedAmounts || {}) };
+
             if (!completed) {
-              const earnAmt = h.reward.amount;
+              const alreadyCredited = rewardedAmounts[date] || 0;
+              const toGrant = Math.max(0, earnAmt - alreadyCredited);
+              if (toGrant > 0) {
+                rewardedAmounts[date] = alreadyCredited + toGrant;
+              }
               updatedReward = {
                 ...h.reward,
-                bankedBalance: (h.reward.bankedBalance || 0) + earnAmt,
-                totalEarned: (h.reward.totalEarned || 0) + earnAmt
+                bankedBalance: currentBanked + toGrant,
+                totalEarned: currentTotalEarned + toGrant,
+                rewardedAmounts
               };
             } else {
-              const earnAmt = h.reward.amount;
+              const creditedForDate = rewardedAmounts[date] ?? earnAmt;
+              const reclaimable = Math.min(currentBanked, creditedForDate);
+              const remainingCredited = Math.max(0, creditedForDate - reclaimable);
+              if (remainingCredited > 0) {
+                rewardedAmounts[date] = remainingCredited;
+              } else {
+                delete rewardedAmounts[date];
+              }
               updatedReward = {
                 ...h.reward,
-                bankedBalance: Math.max(0, (h.reward.bankedBalance || 0) - earnAmt),
-                totalEarned: Math.max(0, (h.reward.totalEarned || 0) - earnAmt)
+                bankedBalance: Math.max(0, currentBanked - reclaimable),
+                totalEarned: Math.max(0, currentTotalEarned - reclaimable),
+                rewardedAmounts
               };
             }
           }

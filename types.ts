@@ -43,6 +43,7 @@ export interface HabitReward {
   bankedBalance: number;      // Current available balance (>= 0)
   totalEarned: number;        // Lifetime earned
   totalRedeemed: number;      // Lifetime redeemed
+  rewardedAmounts?: Record<string, number>; // Tracks reward amount credited per date (YYYY-MM-DD)
 }
 
 export interface Habit {
