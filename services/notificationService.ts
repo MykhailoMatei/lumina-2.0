@@ -77,7 +77,7 @@ export const subscribeToPush = async (
                 timezone: userTimezone,
                 routine_times: routineTimes,
                 updated_at: new Date().toISOString()
-            });
+            }, { onConflict: 'user_id' });
 
             // Resilient fallback if table has not had timezone/routine_times columns migrated yet
             if (error) {
@@ -85,7 +85,7 @@ export const subscribeToPush = async (
                 const retryRes = await supabase.from('user_push_subscriptions').upsert({
                     user_id: userId,
                     subscription: subscription.toJSON()
-                });
+                }, { onConflict: 'user_id' });
                 error = retryRes.error;
             }
 
