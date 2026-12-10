@@ -68,7 +68,7 @@ export const Goals: React.FC<GoalsProps> = ({ setView }) => {
     };
 
     const getGrowthStage = (progress: number) => {
-        if (progress === 0) return 'Dormant';
+        if (progress === 0) return 'Just Starting';
         if (progress <= 25) return 'Sprouting';
         if (progress <= 50) return 'Rising';
         if (progress <= 75) return 'Blooming';
@@ -200,7 +200,13 @@ export const Goals: React.FC<GoalsProps> = ({ setView }) => {
         const totalSteps = newMilestones.length;
         const finishedSteps = newMilestones.filter(m => m.completed).length;
         const progress = totalSteps > 0 ? Math.round((finishedSteps / totalSteps) * 100) : 0;
+        const justCompleted = progress === 100 && goal.progress !== 100;
         updateGoal(goalId, { milestones: newMilestones, progress, completed: progress === 100 });
+
+        if (justCompleted) {
+            triggerNotification('Goal Complete 🎉', `You finished every step of "${goal.title}". Beautifully done.`, 'achievement');
+            setShowArchiveFlow(goalId);
+        }
     };
 
     const deleteMilestoneFromGoal = (goalId: string, mid: string, e: React.MouseEvent) => {
@@ -254,14 +260,13 @@ export const Goals: React.FC<GoalsProps> = ({ setView }) => {
 
     const revisitGoal = (goal: Goal, e: React.MouseEvent) => {
         e.stopPropagation();
-        addGoal({
-            ...goal,
-            id: Date.now().toString(),
+        updateGoal(goal.id, {
             completed: false,
+            isPaused: false,
             progress: 0,
-            milestones: goal.milestones.map(m => ({ ...m, completed: false, id: Math.random().toString(36).substr(2, 9) })),
-            startDate: new Date().toISOString(),
-            archivedAt: undefined
+            milestones: goal.milestones.map(m => ({ ...m, completed: false })),
+            archivedAt: undefined,
+            startDate: new Date().toISOString()
         });
         setActiveTab('active');
         setExpandedGoalId(null);

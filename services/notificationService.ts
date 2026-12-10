@@ -95,7 +95,7 @@ export const subscribeToPush = async (
         return subscription;
     } catch (e: any) {
         console.error("Push Link Failed. Check VAPID Public Key and Browser permissions.", e);
-        return null;
+        return { error: e?.message || e?.name || String(e) };
     }
 };
 

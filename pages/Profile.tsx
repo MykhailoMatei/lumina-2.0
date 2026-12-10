@@ -177,13 +177,14 @@ export const Profile: React.FC = () => {
         }
 
         if (permissionState === 'granted') {
-            const sub = await subscribeToPush(user.id, notificationSettings?.routineTimeline);
-            if (sub) {
+   const sub = await subscribeToPush(user.id, notificationSettings?.routineTimeline);
+            if (sub && !('error' in sub)) {
                 updateUserPreferences({ notificationSettings: { ...notificationSettings, enabled: true } });
                 triggerNotification("Reminders Active ✨", "You'll receive reminders for your daily habits.", "achievement");
                 await sendSystemNotification("Reminders Active", { body: "You will now receive scheduled reminders for your habits." });
             } else {
-                triggerNotification("Connection Error", "Could not establish push link. Check your internet connection.", "reminder");
+                const reason = sub && 'error' in sub ? sub.error : 'Unknown failure';
+                triggerNotification("Connection Error", `Could not establish push link: ${reason}`, "reminder");
             }
         }
     };
